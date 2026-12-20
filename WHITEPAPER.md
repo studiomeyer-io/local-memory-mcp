@@ -190,17 +190,19 @@ Once the tools are available, the assistant uses them on its own — "remember t
 
 | | local-memory-mcp | Penfield | Official MCP Memory | Mem0 (OSS) | Zep | Letta |
 |---|---|---|---|---|---|---|
-| Local-first, no API key | **Yes** | Yes | Yes | No (cloud-leaning) | No (cloud) | Partial |
-| Hybrid BM25 + vector (RRF) | **Yes** | Yes | No | Vector only | Vector only | Vector + graph |
+| Local-first, no API key | **Yes** | Yes | Yes | Self-hosted, but needs an LLM and embedder (local models possible) | No (cloud) | Partial |
+| Hybrid BM25 + vector (RRF) | **Yes** | Yes | No | Yes (semantic + BM25 + entity boost) | Vector only | Vector + graph |
 | Multilingual local embeddings | **Yes (e5-small)** | Unknown | No | EN-leaning | EN-leaning | Mixed |
-| Knowledge graph | Yes | Yes | Triples | Paid tier | Yes | Yes |
+| Knowledge graph | Yes | Yes | Triples | Platform only (removed from OSS in v3) | Yes | Yes |
 | Bi-temporal asOf + supersession | **Yes** | Unknown | No | Partial | Yes | Partial |
-| Contradiction scan (LLM-free) | **Yes** | No | No | LLM-driven | LLM-driven | No |
+| Contradiction scan (LLM-free) | **Yes** | No | No | No (Platform only: Dream) | LLM-driven | No |
 | Decision tracking | **Yes (unique)** | No | No | No | No | No |
 | Portable export/import | **Yes (JSON)** | Unknown | No | API | API | `.af` file |
-| Storage | SQLite + sqlite-vec | SQLite | JSON file | Cloud | Cloud | Various |
-| Install | `npx` / `.mcpb` | `npx` | `npx` | sign-up | sign-up | `pip`/Docker |
-| License | MIT | MIT-ish | MIT | mixed | — | — |
+| Storage | SQLite + sqlite-vec | SQLite | JSON file | Configurable vector store | Cloud | Various |
+| Install | `npx` / `.mcpb` | `npx` | `npx` | `pip` / `npm` / Docker | sign-up | `pip`/Docker |
+| License | MIT | MIT-ish | MIT | Apache 2.0 | — | — |
+
+Mem0 (OSS) column checked 20.12.2026 against [mem0ai/mem0](https://github.com/mem0ai/mem0) and its [Platform vs Open Source](https://github.com/mem0ai/mem0/blob/main/docs/platform/platform-vs-oss.mdx) page.
 
 Where it stands out: the only local, MIT-licensed, API-key-free memory MCP shipping hybrid retrieval with multilingual local embeddings, bi-temporal fact supersession, LLM-free contradiction detection, decision tracking, and one-click installers for every desktop OS.
 
