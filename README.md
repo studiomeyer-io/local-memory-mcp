@@ -11,7 +11,9 @@
 ![License](https://img.shields.io/github/license/studiomeyer-io/local-memory-mcp?style=flat-square&color=22c55e&label=license)
 ![Last commit](https://img.shields.io/github/last-commit/studiomeyer-io/local-memory-mcp?style=flat-square&color=88c0d0&label=updated)
 ![GitHub stars](https://img.shields.io/github/stars/studiomeyer-io/local-memory-mcp?style=flat-square&color=ffd700&logo=github&label=stars)
-<!-- /badges -->**Persistent local memory for Claude, Cursor & Codex. 25 tools. Hybrid retrieval (BM25 + vector cosine, RRF). Bi-temporal asOf queries + fact supersession. LLM-free contradiction detection + reflection. Portable JSON export/import. Multilingual embeddings. No cloud. No API keys.**
+<!-- /badges -->
+
+**Persistent local memory for Claude, Cursor & Codex. 25 tools. Hybrid retrieval (BM25 + vector cosine, RRF). Bi-temporal asOf queries + fact supersession. LLM-free contradiction detection + reflection. Portable JSON export/import. Multilingual embeddings. No cloud. No API keys.**
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/@studiomeyer/local-memory-mcp)](https://www.npmjs.com/package/@studiomeyer/local-memory-mcp)
@@ -19,21 +21,13 @@
 
 Your AI assistant forgets everything when you close the chat. This fixes that.
 
-Learnings, decisions, people, projects — stored in a **single SQLite file** on your machine that never leaves your computer. Built-in Knowledge Graph, duplicate detection, FTS5 keyword search, and (new in v2) **hybrid retrieval** that fuses BM25 with on-device vector cosine via Reciprocal Rank Fusion. The embedding model is multilingual (DE / EN / ES / 100+ languages) and runs locally — no API keys, no cloud.
+Store learnings, decisions and project facts in SQLite on your machine. By default, search combines FTS5 keyword matches with on-device embeddings from multilingual-e5-small. The server downloads the model on first use. Set `MEMORY_EMBED_DISABLED=1` for keyword search without a model download.
+
+For shared access across devices or agents, see [StudioMeyer Memory](https://github.com/studiomeyer-io/studiomeyer-memory). [Compare the two versions](#local-memory-mcp-vs-studiomeyer-memory).
 
 📄 **Deep dive:** [WHITEPAPER.md](WHITEPAPER.md) — architecture, design principles, the local-first contract, and an honest comparison vs. other memory systems.
 
 > **Not affiliated with [`danieleugenewilliams/local-memory-releases`](https://github.com/danieleugenewilliams/local-memory-releases)** — that is a different "Local Memory" project with the same descriptive name. This package is published as [`@studiomeyer/local-memory-mcp`](https://www.npmjs.com/package/@studiomeyer/local-memory-mcp) — always use the scoped name to disambiguate.
-
-## A note from us
-
-We have been building tools and systems for ourselves for the past two years. The fact that this repo is small and has few stars is not because it is new. It is because we only just decided to share what we have built. It is not a fresh experiment, it is a long story with a recent commit.
-
-We love building things and sharing them. We do not love social media tactics, growth hacks, or chasing stars and followers. So this repo is small. The code is real, it gets used, issues get answered. Judge for yourself.
-
-If it helps you, sharing, testing, and feedback help us. If it could be better, an issue is more useful. If you build something with it, tell us at hello@studiomeyer.io. That genuinely makes our day.
-
-From a small studio in Palma de Mallorca.
 
 ## Quick Start
 
@@ -214,7 +208,7 @@ Aggregation pass over the recent memory stream — Stanford Generative Agents' r
 
 The Markdown is for the LLM to read at session start; the structured fields are for downstream automation (Claude Code Hook, n8n workflow) that wants to react without reparsing. Pass `project` to scope to one project.
 
-**Sleeptime via hooks.** Letta / Zep / Mem0 run reflection in a background "sleeptime" loop. We run on-demand because we're a stateless stdio daemon — but you get sleeptime semantics for free by wiring a Claude Code SessionStart or SessionEnd hook (or an n8n cron, or a `crontab` entry) that calls `memory_reflect`. The summary lands in the LLM's context at the same time as your `memory_session_start` snapshot. Zero new infrastructure.
+**Schedule reflection with a hook.** Call `memory_reflect` at a session boundary if you want to review patterns regularly.
 
 ## Tools (25)
 
@@ -274,7 +268,7 @@ The Markdown is for the LLM to read at session start; the structured fields are 
 
 **`memory_export`** -- Dump the whole memory — learnings, decisions, entities, observations, relations, sessions, profile, goal — to a versioned, camelCase JSON envelope (`format: "studiomeyer-memory-export"`, `version: 1`). Embeddings are **not** exported; they're re-derived on import, so the file stays small and model-agnostic. Flags: `includeSessions` (default true), `includeArchived` (default true). You own your data — it's already a single SQLite file, and now it's a portable document too.
 
-**`memory_import`** -- Ingest a `memory_export` envelope (`{ data: <envelope> }`). **Purely additive and idempotent**: every write is `INSERT OR IGNORE` on the source id, so re-importing the same file is a no-op and it never clobbers an existing row. FK-safe ordering with dangling-reference skips (a counted skip, never a throw). Re-embeds on the fly. There is no `replace` mode by design — to wipe a local store, delete `memory.sqlite`. The same envelope also imports into the hosted [StudioMeyer Memory](https://memory.studiomeyer.io) tier, so this is your on-ramp when you outgrow a single machine.
+**`memory_import`** loads a local export with `{ data: <envelope> }`. It adds missing records, skips existing IDs and counts references it cannot resolve. Importing the same export twice leaves existing records intact. Embeddings are rebuilt locally when enabled.
 
 ## Tips
 
@@ -289,7 +283,7 @@ The Markdown is for the LLM to read at session start; the structured fields are 
 - **Knowledge Graph** -- not just flat text. Entities, bi-temporal observations, typed relations.
 - **Duplicate Guard** -- FTS5 similarity check prevents storing the same thing twice. Usage counter instead.
 - **Session Context** -- auto-loads last 3 sessions on start. Your AI picks up where you left off.
-- **Decision Tracking** -- log decisions with reasoning and alternatives. Unique among memory servers.
+- **Decision Tracking** lets you record a decision, the reasoning behind it and alternatives you considered.
 - **Full-Text Search** -- FTS5 with bm25 ranking across learnings, decisions, entities, observations.
 - **Single SQLite File** -- one file, portable, backupable, deletable. WAL mode for concurrent access.
 - **Zero Config** -- `npx` and done. No Docker, no Postgres, no Redis, no API keys.
@@ -308,7 +302,7 @@ Override: `MEMORY_DB_PATH=/your/preferred/path.sqlite`
 
 ## Privacy
 
-- Your data **never** leaves your machine
+- Your data stays in the local database. Your MCP client controls what it sends to an AI provider.
 - No telemetry, no phone-home, no analytics
 - No account required, no API keys needed
 - Open source -- read every line of code
@@ -317,46 +311,48 @@ Override: `MEMORY_DB_PATH=/your/preferred/path.sqlite`
 
 | Feature | local-memory-mcp | Penfield | Official MCP Memory | MemPalace | Mem0 | Zep | Letta | AutoMem |
 |---|---|---|---|---|---|---|---|---|
-| Local-first | Yes | Yes | Yes | Yes | No (cloud) | No (cloud) | Partial | Yes |
-| Hybrid retrieval (BM25 + vector) | **Yes (RRF)** | Yes | No | No (vector only) | Vector only | Vector only | Vector + graph | Vector + graph |
-| Multilingual embeddings | **Yes (e5-small, DE/EN/ES + 100 more)** | Unknown | No | Unknown | English-leaning | English-leaning | Mixed | Mixed |
-| Knowledge Graph | Yes (entities + relations) | Yes | Yes (triples) | No | Paid tier | Yes | Yes | Yes (FalkorDB) |
-| Bi-temporal facts | Yes (schema) | Unknown | No | No | Yes | Yes | Partial | Unknown |
+| Local-first | Yes | Yes | Yes | Yes | Yes (OSS) / No (Platform) | No (cloud) | Partial | Yes |
+| Hybrid retrieval (BM25 + vector) | **Yes (RRF)** | Yes | No | No (vector only) | Vector + BM25 and entity scoring where supported | Vector only | Vector + graph | Vector + graph |
+| Multilingual embeddings | **Yes (e5-small, DE/EN/ES + 100 more)** | Unknown | No | Unknown | Depends on the embedding model | English-leaning | Mixed | Mixed |
+| Knowledge Graph | Yes (entities + relations) | Yes | Yes (triples) | No | Platform only | Yes | Yes | Yes (FalkorDB) |
+| Bi-temporal facts | Yes (schema) | Unknown | No | No | Event-date ranking on Platform | Yes | Partial | Unknown |
 | Duplicate Guard | Yes (FTS5 + similarity) | No | No | No | Unknown | Unknown | Unknown | Unknown |
-| Decision Tracking | **Yes (unique)** | No | No | No | No | No | No | No |
+| Decision Tracking | **Yes** | No | No | No | No | No | No | No |
 | Session Context | Yes (auto-load) | Yes | No | No | No | No | Yes | Yes |
 | Tools | **25** | 17 | 5 | 29 | API | API | API | API |
-| Bi-temporal asOf | **Yes (v2.1)** | Unknown | No | No | Yes | Yes | Partial | Unknown |
-| Contradiction scanner | **Yes (v2.1, LLM-free)** | No | No | No | LLM-driven | LLM-driven | No | No |
-| Fact supersession | **Yes (v2.2, asOf-preserving)** | No | No | No | LLM-driven | Yes | Partial | Unknown |
-| Reflection / consolidation | **Yes (v2.1, LLM-free)** | No | No | No | LLM-driven | Yes (sleeptime) | Yes (sleeptime) | No |
+| Bi-temporal asOf | **Yes (v2.1)** | Unknown | No | No | No equivalent documented | Yes | Partial | Unknown |
+| Contradiction scanner | **Yes (v2.1, LLM-free)** | No | No | No | Dream handles conflicts on Platform | LLM-driven | No | No |
+| Fact supersession | **Yes (v2.2, asOf-preserving)** | No | No | No | Dream on Platform | Yes | Partial | Unknown |
+| Reflection / consolidation | **Yes (v2.1, LLM-free)** | No | No | No | Dream on Platform | Yes (sleeptime) | Yes (sleeptime) | No |
 | Portable export / import | **Yes (v2.2, JSON envelope)** | Unknown | No | No | API | API | `.af` file | Unknown |
-| Language | TypeScript | TypeScript | TypeScript | Python | Python | Python | Python | Python |
-| Storage | SQLite + sqlite-vec | SQLite | JSON file | ChromaDB | Cloud | Cloud | Various | FalkorDB + Qdrant |
-| API keys needed | **No** | No | No | No | Yes (cloud) | Yes (cloud) | Optional | Optional |
-| Install | `npx` or `.mcpb` | `npx` | `npx` | `pip` + venv | Sign up | Sign up | `pip` / Docker | `pip` / Docker |
-| Multi-platform bundle | **Yes (4 OS)** | No | No | n/a | n/a | n/a | n/a | n/a |
-| Price | Free forever | Free | Free | Free | $0-249/mo | $0-499/mo | Free | Free |
+| Language | TypeScript | TypeScript | TypeScript | Python | Python + TypeScript | Python | Python | Python |
+| Storage | SQLite + sqlite-vec | SQLite | JSON file | ChromaDB | Configurable vector store (OSS) / Cloud (Platform) | Cloud | Various | FalkorDB + Qdrant |
+| API keys needed | **No** | No | No | No | Platform requires a key. OSS can use local models | Yes (cloud) | Optional | Optional |
+| Install | `npx` or `.mcpb` | `npx` | `npx` | `pip` + venv | `pip` or `npm` for OSS, account for Platform | Sign up | `pip` / Docker | `pip` / Docker |
+| Multi-platform bundle | **Yes (4 builds)** | No | No | n/a | n/a | n/a | n/a | n/a |
+| Price | Free forever | Free | Free | Free | OSS is free (Apache 2.0). Platform offers Free and Custom plans | $0-499/mo | Free | Free |
 
-**Where we stand out:** the only local, MIT-licensed, API-key-free memory MCP shipping hybrid retrieval (BM25 + vector cosine via RRF) with multilingual embeddings and one-click installers for every desktop OS. Decision tracking remains unique to us.
+Mem0 sources checked on 20 December 2026 include [Mem0 OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/README.md), [Platform and OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/platform-vs-oss.mdx), [Dream](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/features/dream.mdx) and [pricing](https://mem0.ai/pricing). OSS runs on infrastructure you choose. Platform is the hosted service. Its event-date ranking and background consolidation serve different purposes from a point-in-time `asOf` query.
+
+For example, after a project changes owners, you can supersede the old fact and use `memory_entity_open` with `asOf` to see who owned it on an earlier date.
 
 ## local-memory-mcp vs. StudioMeyer Memory
 
-Two products, same team, different use cases:
+**Which variant?** Choose **local-memory-mcp** for one person working on one machine. You get the MIT-licensed source and can run it without an account or API key. Choose **[StudioMeyer Memory](https://github.com/studiomeyer-io/studiomeyer-memory)** when several devices or agents need access to the same graph. The hosted repository contains documentation and examples.
 
 | | **local-memory-mcp** (this repo) | **StudioMeyer Memory** (hosted) |
 |---|---|---|
-| Where | Your machine (SQLite + sqlite-vec) | Cloud (our own Postgres, Hetzner Germany, EU) |
+| Where | Your machine (SQLite + sqlite-vec) | PostgreSQL on Hetzner in Nuremberg, Germany |
 | Tools | 25 | 56 |
-| Search | FTS5 + sqlite-vec hybrid (RRF) | FTS5 + pgvector + cross-encoder reranking |
-| Embeddings | Local (multilingual-e5-small, 384-dim) | Cloud (multiple models, reranking) |
+| Search | FTS5 + sqlite-vec with reciprocal rank fusion | PostgreSQL full-text search + pgvector, automatic reranking on Pro and Team |
+| Embeddings | Local (multilingual-e5-small, 384 dimensions) | Server-side |
 | Multi-device | No | Yes |
 | Multi-agent | No | Yes |
 | Price | Free forever | Free tier / EUR 9 Pro / EUR 19 Team |
 | Install | `npx` or `.mcpb` (Linux / macOS / Windows) | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
 | Repo | [local-memory-mcp](https://github.com/studiomeyer-io/local-memory-mcp) | [studiomeyer-memory](https://github.com/studiomeyer-io/studiomeyer-memory) (docs) |
 
-Start local. Upgrade when you need teams, multi-device sync, or cross-encoder rerank — `memory_export` produces an envelope that imports straight into the hosted tier, so you carry your whole memory across with you.
+**Moving between machines.** Use `memory_export` and `memory_import` to transfer records between local installations. The [hosted importer](https://github.com/studiomeyer-io/studiomeyer-memory#import) accepts chat exports from five providers. It cannot restore a local Memory export.
 
 ## Also by StudioMeyer
 
