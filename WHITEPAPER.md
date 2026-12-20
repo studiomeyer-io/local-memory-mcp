@@ -49,7 +49,7 @@ The market sells three very different things under one word. Conflating them com
 
 ### 1.3 Who this is for
 
-Developers and privacy-conscious users who want structured, searchable, long-term memory for their AI tools **without** sending their thoughts, code, or client data to a cloud they don't control — and without paying a subscription or wiring up an API key. If your hardware is your own (laptop, workstation, a Mac with Apple Silicon), local-first memory is the right default. When you outgrow one machine — teams, multi-device sync, server-side LLM cognition — Section 4 shows the one-file upgrade path to the hosted tier.
+This server is for people who want persistent memory on one machine without an account or API key. Section 4 describes how to move records to another local installation. Section 6.2 compares local and hosted storage.
 
 ---
 
@@ -153,19 +153,19 @@ Four invariants define this project. They are what make it trustworthy, and they
 - **Multi-device sync or a server** — it's one file on one machine.
 - **Multi-tenant / team sharing / auth** — single user, no identity layer.
 
-Those belong to the hosted [StudioMeyer Memory](https://memory.studiomeyer.io) tier, because each of them needs either an LLM call, a server, or a shared database — none of which can be honestly promised by a zero-key local process. The split is clean: **anything that needs an LLM, a server, or more than one device is hosted; anything deterministic, offline, and single-machine is here, and it is as good as we can make it.** A strong free local tool is not a teaser for the paid one — it is a complete product that also happens to be the on-ramp.
+[StudioMeyer Memory](https://github.com/studiomeyer-io/studiomeyer-memory) provides managed storage for teams and multiple devices. Both products have their own storage and import formats.
 
 ---
 
-## 4. Portability + the upgrade path
+## 4. Moving records between local installations
 
-Your memory is already a file (`cp memory.sqlite backup.sqlite` is a complete backup). v2.2 makes it a document, too.
+Use `memory_export` to make a portable copy of your records. For a database backup, use SQLite’s backup facilities. A copy of the main file alone can miss recent writes in the write-ahead log.
 
-**`memory_export`** dumps everything — learnings, decisions, entities, observations, relations, sessions, profile, goal — into a versioned, camelCase JSON envelope (`format: "studiomeyer-memory-export"`, `version: 1`). Embeddings are deliberately **not** exported: they are derived, so they are re-computed on import with whatever model the importing machine runs. The envelope stays small and model-agnostic.
+**`memory_export`** returns a versioned JSON document (`format` is `studiomeyer-memory-export`, `version` is `1`). It contains learnings, decisions, entities, observations, relations, sessions, the profile and the goal. The destination can compute fresh embeddings from the contents.
 
-**`memory_import`** ingests that envelope. It is **purely additive and idempotent** — every write is `INSERT OR IGNORE` on the source id (entities also dedupe on their unique name+type), so re-importing the same file is a no-op and importing into a populated store never clobbers an existing row. It preserves referential integrity with FK-safe ordering and skips (with a count, never a throw) any observation whose entity is absent or relation whose endpoint is missing. There is no `replace` mode by design — wiping a local store is `rm memory.sqlite`, not a tool that can silently delete your history.
+**`memory_import`** accepts this document in the `data` field. It adds records without replacing existing rows, so importing the same file twice is safe. The result includes counts for skipped observations and relations whose references could not be resolved.
 
-The same envelope imports into the hosted tier. So the path is: **start local and free; if you later need teams, multi-device sync, or server-side LLM cognition, export once and carry your entire memory across.** No lock-in, in either direction.
+The [hosted importer](https://github.com/studiomeyer-io/studiomeyer-memory#import) reads chat histories from ChatGPT, Claude, Gemini, GitHub Copilot and Perplexity. It cannot restore a local export. Keep the original file when moving your data.
 
 ---
 
@@ -190,36 +190,36 @@ Once the tools are available, the assistant uses them on its own — "remember t
 
 | | local-memory-mcp | Penfield | Official MCP Memory | Mem0 (OSS) | Zep | Letta |
 |---|---|---|---|---|---|---|
-| Local-first, no API key | **Yes** | Yes | Yes | Self-hosted, but needs an LLM and embedder (local models possible) | No (cloud) | Partial |
-| Hybrid BM25 + vector (RRF) | **Yes** | Yes | No | Yes (semantic + BM25 + entity boost) | Vector only | Vector + graph |
-| Multilingual local embeddings | **Yes (e5-small)** | Unknown | No | EN-leaning | EN-leaning | Mixed |
-| Knowledge graph | Yes | Yes | Triples | Platform only (removed from OSS in v3) | Yes | Yes |
-| Bi-temporal asOf + supersession | **Yes** | Unknown | No | Partial | Yes | Partial |
-| Contradiction scan (LLM-free) | **Yes** | No | No | No (Platform only: Dream) | LLM-driven | No |
-| Decision tracking | **Yes (unique)** | No | No | No | No | No |
+| Local-first, no API key | **Yes** | Yes | Yes | Self-hosted with local models available | No (cloud) | Partial |
+| Hybrid BM25 + vector | **Yes (RRF)** | Yes | No | Vector + BM25 and entity scoring where supported | Vector only | Vector + graph |
+| Multilingual local embeddings | **Yes (e5-small)** | Unknown | No | Depends on the embedding model | EN-leaning | Mixed |
+| Knowledge graph | Yes | Yes | Triples | Removed from OSS in v3 | Yes | Yes |
+| Bi-temporal asOf + supersession | **Yes** | Unknown | No | No equivalent documented in OSS | Yes | Partial |
+| Contradiction scan (LLM-free) | **Yes** | No | No | No equivalent documented in OSS | LLM-driven | No |
+| Decision tracking | **Yes** | No | No | No | No | No |
 | Portable export/import | **Yes (JSON)** | Unknown | No | API | API | `.af` file |
 | Storage | SQLite + sqlite-vec | SQLite | JSON file | Configurable vector store | Cloud | Various |
-| Install | `npx` / `.mcpb` | `npx` | `npx` | `pip` / `npm` / Docker | sign-up | `pip`/Docker |
+| Install | `npx` / `.mcpb` | `npx` | `npx` | `pip` or `npm` | sign-up | `pip`/Docker |
 | License | MIT | MIT-ish | MIT | Apache 2.0 | — | — |
 
-Mem0 (OSS) column checked 20.12.2026 against [mem0ai/mem0](https://github.com/mem0ai/mem0) and its [Platform vs Open Source](https://github.com/mem0ai/mem0/blob/main/docs/platform/platform-vs-oss.mdx) page.
+Mem0 sources checked on 20 December 2026 include [Mem0 OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/README.md), [Platform and OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/platform-vs-oss.mdx) and [Dream](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/features/dream.mdx). The table covers the open-source engine. The hosted platform adds graph memory and uses Dream to consolidate records and supersede outdated facts.
 
-Where it stands out: the only local, MIT-licensed, API-key-free memory MCP shipping hybrid retrieval with multilingual local embeddings, bi-temporal fact supersession, LLM-free contradiction detection, decision tracking, and one-click installers for every desktop OS.
+The local server lets you record a decision, retain the previous version of a fact and query an entity as it stood at a given time. These operations run locally without an LLM.
 
-**On benchmarks — honest note.** We have not run a published LongMemEval score for the *local* server. Our hosted sibling is benchmarked (see its whitepaper, with caveats); the local server shares the same retrieval primitives (FTS5 + vector + RRF, bi-temporal model) but a different stack (SQLite/sqlite-vec vs. PostgreSQL/pgvector) and a different embedding model, so we will not borrow that number. A dedicated local benchmark is on the roadmap (Section 8); until it is run and reproducible, we make no aggregate-score claim.
+**Benchmarks.** The [hosted LongMemEval sample](https://github.com/studiomeyer-io/studiomeyer-memory#benchmark--longmemeval) used a different database, model and retrieval stack. We have no published LongMemEval result for local-memory-mcp.
 
 ### 6.2 vs. StudioMeyer Memory (hosted)
 
 | | local-memory-mcp (this repo) | StudioMeyer Memory (hosted) |
 |---|---|---|
-| Where | Your machine (SQLite + sqlite-vec) | Cloud (PostgreSQL, EU-Frankfurt) |
+| Where | Your machine (SQLite + sqlite-vec) | PostgreSQL on Hetzner in Nuremberg, Germany |
 | Tools | 25 | 56 |
-| Cognition | Deterministic, LLM-free | LLM-powered (gatekeeper, dreaming, rerank, agentic retrieval) |
+| Processing | Local search and deterministic checks | Server-side processing with model-assisted writes and optional reranking |
 | Multi-device / multi-agent | No | Yes |
 | Team / multi-tenant | No | Yes |
 | Price | Free forever (MIT) | Free tier / paid Pro & Team |
 
-Start local. Upgrade when you need teams, multi-device sync, or server-side LLM cognition — `memory_export` carries your whole memory across.
+For current quotas and search options by plan, see [StudioMeyer Memory pricing](https://github.com/studiomeyer-io/studiomeyer-memory#pricing).
 
 ---
 
@@ -255,7 +255,7 @@ These are tracked openly; none ships until it is tested and reviewed.
 - **CPU embedding latency.** On a CPU-only machine the first embedding pays the model load, and large batches take real time. The batched-forward-pass path mitigates it, and FTS5-only mode (`MEMORY_EMBED_DISABLED=1`) removes the model entirely if you don't want it.
 - **Embeddings are English-leaning.** multilingual-e5-small is genuinely multilingual but EN-trained; very nuanced paraphrase queries in DE/ES are occasionally weaker than EN.
 - **No LLM cognition — by design** (Section 3.1). If you want a model deciding what to merge, episodic→semantic consolidation, or agentic multi-hop retrieval, that is the hosted tier.
-- **Single machine — by design.** No sync, no team. Export/import is the bridge.
+- **Single machine.** You can transfer a local export between installations. The copies do not sync.
 
 We document this openly because an honest tool is more trustworthy than a marketing wall.
 
