@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.4.5] - 2026-12-20
+
+### Fixed
+
+- Local Memory now directs you to `memory_import` when you export records. To move to another machine, pass the exported JSON to a second local installation. The hosted chat importer cannot restore this format.
+- The MCP startup instructions, tool descriptions, export message and desktop bundle now give the same guidance.
+
+### Documentation
+
+- The README and whitepaper explain how the local and hosted products differ, link to the hosted connector and distinguish Mem0's open-source engine from its managed service.
+
+The 25 tools, their input schemas, the SQLite database and the JSON export format are unchanged. Existing installations need no data migration.
+
 ## [2.4.4] - 2026-11-01
 
 Published on 2026-11-01. The security and message changes below were originally documented on 2026-09-21, increasing coverage from 251 to 255 tests. The published build also includes the dependency maintenance below and passes 256 tests. The 25-tool interface and its input constraints are preserved.
