@@ -100,7 +100,8 @@ LIFECYCLE + PORTABILITY (v2.2.0+):
   - memory_export({includeSessions?, includeArchived?}) — dump everything to
     a versioned JSON envelope. Embeddings re-derive on import.
   - memory_import({data}) — load an export envelope. Additive + idempotent.
-    The same envelope also imports into the hosted tier (memory.studiomeyer.io).
+    Use this for transfers between local-memory-mcp installations.
+    The hosted chat importer cannot restore this export.
 
 25 tools available. Call memory_guide() for help on any topic.`;
 

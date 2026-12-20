@@ -1,18 +1,11 @@
 /**
  * Portability tools — memory_export + memory_import (v2.2.0).
  *
- * "You own your data" made concrete, and the on-ramp to the hosted tier.
- * The export envelope is a versioned, camelCase JSON document that maps 1:1
- * onto the StudioMeyer Memory SaaS import format (memory.studiomeyer.io), so
- * the same file restores a local DB *or* seeds a hosted account — the local
- * server is the funnel, not a dead end.
+ * The versioned JSON envelope transfers records between local installations.
+ * The hosted importer accepts chat histories in a different format.
  *
  * Design:
- *   - Envelope carries the source rows only. Embeddings are NOT exported —
- *     they're a derived artifact and are re-computed on import from the
- *     content with whatever model the importing machine runs (the export stays
- *     small + model-agnostic; a 384-dim local model and a hosted model can
- *     both ingest the same file).
+ *   - The destination recomputes embeddings with its own model when enabled.
  *   - search_fts is also omitted — it's rebuilt automatically by the insert
  *     triggers as rows land.
  *   - Import is PURELY ADDITIVE and idempotent: every write is INSERT OR
@@ -219,7 +212,7 @@ export function memoryExport(input: z.infer<typeof memoryExportSchema>): ToolRes
   return {
     success: true,
     data: envelope,
-    message: `Export: ${total} records (${learnings.length} learnings, ${decisions.length} decisions, ${entities.length} entities, ${observations.length} observations, ${relations.length} relations${includeSessions ? `, ${sessions.length} sessions` : ''}). Embeddings are recomputed on import. This envelope also imports into memory.studiomeyer.io.`,
+    message: `Export: ${total} records (${learnings.length} learnings, ${decisions.length} decisions, ${entities.length} entities, ${observations.length} observations, ${relations.length} relations${includeSessions ? `, ${sessions.length} sessions` : ''}). Embeddings are recomputed on import. Restore it with memory_import on another local-memory-mcp installation.`,
   };
 }
 

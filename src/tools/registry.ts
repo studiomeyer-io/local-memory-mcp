@@ -187,13 +187,13 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'memory_export',
-    description: 'Export the whole memory to a versioned JSON envelope (learnings, decisions, knowledge graph, sessions, profile). Embeddings are re-derived on import. Same envelope imports into memory.studiomeyer.io (hosted tier).',
+    description: 'Export the whole memory to a versioned JSON envelope (learnings, decisions, knowledge graph, sessions, profile). Embeddings are re-derived on import. Restore it with memory_import on another local-memory-mcp installation.',
     schema: memoryExportSchema,
     handler: (input) => memoryExport(input as z.infer<typeof memoryExportSchema>),
   },
   {
     name: 'memory_import',
-    description: 'Import a memory_export envelope. Purely additive + idempotent (INSERT OR IGNORE on source ids), FK-safe, re-embeds on the fly. Pass {data: <envelope>}.',
+    description: 'Import a local-memory-mcp memory_export envelope. Purely additive + idempotent (INSERT OR IGNORE on source ids), FK-safe, re-embeds on the fly. Pass {data: <envelope>}.',
     schema: memoryImportSchema,
     handler: (input) => memoryImport(input as z.infer<typeof memoryImportSchema>),
   },
