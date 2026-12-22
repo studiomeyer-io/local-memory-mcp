@@ -343,22 +343,22 @@ For example, after a project changes owners, you can supersede the old fact and 
 | | **local-memory-mcp** (this repo) | **StudioMeyer Memory** (hosted) |
 |---|---|---|
 | Where | Your machine (SQLite + sqlite-vec) | PostgreSQL on Hetzner in Nuremberg, Germany |
-| Tools | 25 | 56 |
+| Tools | 25 | [Depends on profile and permissions](https://github.com/studiomeyer-io/studiomeyer-memory#connect-over-mcp) |
 | Search | FTS5 + sqlite-vec with reciprocal rank fusion | PostgreSQL full-text search + pgvector, automatic reranking on Pro and Team |
 | Embeddings | Local (multilingual-e5-small, 384 dimensions) | Server-side |
 | Multi-device | No | Yes |
 | Multi-agent | No | Yes |
-| Price | Free forever | Free tier / EUR 9 Pro / EUR 19 Team |
+| Price | Free forever | [New monthly subscriptions](https://studiomeyer.io/en/services/memory#pricing) · Free €0, Pro €19, Team €59, Custom on request |
 | Install | `npx` or `.mcpb` (Linux / macOS / Windows) | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
 | Repo | [local-memory-mcp](https://github.com/studiomeyer-io/local-memory-mcp) | [studiomeyer-memory](https://github.com/studiomeyer-io/studiomeyer-memory) (docs) |
 
-**Moving between machines.** Use `memory_export` and `memory_import` to transfer records between local installations. The [hosted importer](https://github.com/studiomeyer-io/studiomeyer-memory#import) accepts chat exports from five providers. It cannot restore a local Memory export.
+**Moving between machines.** Use `memory_export` and `memory_import` to transfer records between local installations. The [hosted importer](https://github.com/studiomeyer-io/studiomeyer-memory#import) accepts supported chat exports. It cannot restore a local Memory export.
 
 ## Also by StudioMeyer
 
 | Server | What it does | Link |
 |--------|-------------|------|
-| **StudioMeyer Memory** | Hosted AI memory with 56 tools, semantic search, multi-agent | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
+| **StudioMeyer Memory** | Shared knowledge graph and semantic search across compatible AI clients | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
 | **StudioMeyer CRM** | AI-native CRM -- 33 tools, pipeline, leads, revenue | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
 | **StudioMeyer GEO** | AI visibility monitoring -- 23 tools, 8 LLM platforms | [geo.studiomeyer.io](https://geo.studiomeyer.io) |
 | **MCP Crew** | Agent personas for Claude -- 10 tools, 8 roles, 3 workflows | [crew.studiomeyer.io](https://crew.studiomeyer.io) |

@@ -213,7 +213,7 @@ The local server lets you record a decision, retain the previous version of a fa
 | | local-memory-mcp (this repo) | StudioMeyer Memory (hosted) |
 |---|---|---|
 | Where | Your machine (SQLite + sqlite-vec) | PostgreSQL on Hetzner in Nuremberg, Germany |
-| Tools | 25 | 56 |
+| Tools | 25 | [Depends on profile and permissions](https://github.com/studiomeyer-io/studiomeyer-memory#connect-over-mcp) |
 | Processing | Local search and deterministic checks | Server-side processing with model-assisted writes and optional reranking |
 | Multi-device / multi-agent | No | Yes |
 | Team / multi-tenant | No | Yes |
