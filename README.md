@@ -360,8 +360,6 @@ For example, after a project changes owners, you can supersede the old fact and 
 |--------|-------------|------|
 | **StudioMeyer Memory** | Shared knowledge graph and semantic search across compatible AI clients | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
 | **StudioMeyer CRM** | AI-native CRM -- 33 tools, pipeline, leads, revenue | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
-| **StudioMeyer GEO** | AI visibility monitoring -- 23 tools, 8 LLM platforms | [geo.studiomeyer.io](https://geo.studiomeyer.io) |
-| **MCP Crew** | Agent personas for Claude -- 10 tools, 8 roles, 3 workflows | [crew.studiomeyer.io](https://crew.studiomeyer.io) |
 
 ## Security
 
