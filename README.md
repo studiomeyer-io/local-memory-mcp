@@ -311,28 +311,30 @@ Override: `MEMORY_DB_PATH=/your/preferred/path.sqlite`
 
 | Feature | local-memory-mcp | Penfield | Official MCP Memory | MemPalace | Mem0 | Zep | Letta | AutoMem |
 |---|---|---|---|---|---|---|---|---|
-| Local-first | Yes | Yes | Yes | Yes | Yes (OSS) / No (Platform) | No (cloud) | Partial | Yes |
-| Hybrid retrieval (BM25 + vector) | **Yes (RRF)** | Yes | No | No (vector only) | Vector + BM25 and entity scoring where supported | Vector only | Vector + graph | Vector + graph |
+| Local-first | Yes | No (hosted) | Yes | Yes | Yes (OSS) / No (Platform) | No (Zep, cloud) / Yes (Graphiti OSS, self-hosted) | Partial | Yes |
+| Hybrid retrieval (BM25 + vector) | **Yes (RRF)** | Yes | No | Yes (vector + BM25 re-rank) | Vector + BM25 and entity scoring where supported | Yes (RRF, optional graph traversal) | File search, hybrid as an optional mod | Vector + keyword + graph |
 | Multilingual embeddings | **Yes (e5-small, DE/EN/ES + 100 more)** | Unknown | No | Unknown | Depends on the embedding model | English-leaning | Mixed | Mixed |
-| Knowledge Graph | Yes (entities + relations) | Yes | Yes (triples) | No | Platform only | Yes | Yes | Yes (FalkorDB) |
-| Bi-temporal facts | Yes (schema) | Unknown | No | No | Event-date ranking on Platform | Yes | Partial | Unknown |
-| Duplicate Guard | Yes (FTS5 + similarity) | No | No | No | Unknown | Unknown | Unknown | Unknown |
-| Decision Tracking | **Yes** | No | No | No | No | No | No | No |
-| Session Context | Yes (auto-load) | Yes | No | No | No | No | Yes | Yes |
-| Tools | **25** | 17 | 5 | 29 | API | API | API | API |
-| Bi-temporal asOf | **Yes (v2.1)** | Unknown | No | No | No equivalent documented | Yes | Partial | Unknown |
+| Knowledge Graph | Yes (entities + relations) | Yes | Yes (triples) | Yes (SQLite) | Platform only | Yes | No | Yes (FalkorDB) |
+| Bi-temporal facts | Yes (schema) | Unknown | No | Partial (validity dates in the graph) | Event-date ranking on Platform | Yes | Partial | Unknown |
+| Duplicate Guard | Yes (FTS5 + similarity) | No | No | Yes (similarity) | Unknown | Unknown | Unknown | Unknown |
+| Decision Tracking | **Yes** | No | No | No | No | No | No | Yes (memory type) |
+| Session Context | Yes (auto-load) | Yes | No | Yes (`wake-up`) | No | Yes (Zep Context Block) / No (Graphiti) | Yes | Yes |
+| Tools | **25** | 17 | 9 | 47 | API | API | API | 6 + API |
+| Bi-temporal asOf | **Yes (v2.1)** | Unknown | No | Partial (graph facts, by validity date) | No equivalent documented | Yes | Partial | Unknown |
 | Contradiction scanner | **Yes (v2.1, LLM-free)** | No | No | No | Dream handles conflicts on Platform | LLM-driven | No | No |
-| Fact supersession | **Yes (v2.2, asOf-preserving)** | No | No | No | Dream on Platform | Yes | Partial | Unknown |
-| Reflection / consolidation | **Yes (v2.1, LLM-free)** | No | No | No | Dream on Platform | Yes (sleeptime) | Yes (sleeptime) | No |
-| Portable export / import | **Yes (v2.2, JSON envelope)** | Unknown | No | No | API | API | `.af` file | Unknown |
-| Language | TypeScript | TypeScript | TypeScript | Python | Python + TypeScript | Python | Python | Python |
-| Storage | SQLite + sqlite-vec | SQLite | JSON file | ChromaDB | Configurable vector store (OSS) / Cloud (Platform) | Cloud | Various | FalkorDB + Qdrant |
-| API keys needed | **No** | No | No | No | Platform requires a key. OSS can use local models | Yes (cloud) | Optional | Optional |
-| Install | `npx` or `.mcpb` | `npx` | `npx` | `pip` + venv | `pip` or `npm` for OSS, account for Platform | Sign up | `pip` / Docker | `pip` / Docker |
+| Fact supersession | **Yes (v2.2, asOf-preserving)** | Manual (`supersedes` link) | No | Yes (graph facts) | Dream on Platform | Yes | Partial | Unknown |
+| Reflection / consolidation | **Yes (v2.1, LLM-free)** | Yes (`reflect`) | No | No | Dream on Platform | Observations (Zep) / communities (Graphiti) | Yes (sleeptime) | Yes (scheduled) |
+| Portable export / import | **Yes (v2.2, JSON envelope)** | Unknown | No | Markdown export | API | API | Git repository | Unknown |
+| Language | TypeScript | n/a (hosted) | TypeScript | Python | Python + TypeScript | Python (Graphiti) | TypeScript | Python |
+| Storage | SQLite + sqlite-vec | Cloud | JSON file | ChromaDB (default) + SQLite | Configurable vector store (OSS) / Cloud (Platform) | Cloud (Zep) / Neo4j, FalkorDB, Neptune or Relate (Graphiti) | Markdown files in Git | FalkorDB + Qdrant |
+| API keys needed | **No** | No (account with OAuth) | No | No | Platform requires a key. OSS can use local models | Zep requires a key. Graphiti can use local models | Optional | Optional |
+| Install | `npx` or `.mcpb` | Sign up | `npx` | `pip` + venv | `pip` or `npm` for OSS, account for Platform | Sign up (Zep) / `pip` (Graphiti) | `npm`, `uv` or `pipx` | `pip` / Docker |
 | Multi-platform bundle | **Yes (4 builds)** | No | No | n/a | n/a | n/a | n/a | n/a |
-| Price | Free forever | Free | Free | Free | OSS is free (Apache 2.0). Platform offers Free and Custom plans | $0-499/mo | Free | Free |
+| Price | Free forever | Paid, free trial | Free | Free | OSS is free (Apache 2.0). Platform offers Free and Custom plans | Graphiti is free (Apache 2.0). Zep has a free tier, paid plans from $125/mo | Free | Free |
 
 Mem0 sources checked on 20 December 2026 include [Mem0 OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/README.md), [Platform and OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/platform-vs-oss.mdx), [Dream](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/features/dream.mdx) and [pricing](https://mem0.ai/pricing). OSS runs on infrastructure you choose. Platform is the hosted service. Its event-date ranking and background consolidation serve different purposes from a point-in-time `asOf` query.
+
+Zep is the hosted service. [Graphiti](https://github.com/getzep/graphiti/blob/6a2a9daa06ea75c8e6f3aec362aba04273db78a9/README.md) is its open-source engine. You run Graphiti yourself with your own graph database and a hosted or local LLM. Zep sources checked on 27 December 2026 include [graph search](https://help.getzep.com/searching-the-graph), [Zep vs Graphiti](https://help.getzep.com/zep-vs-graphiti), [the paper](https://arxiv.org/abs/2501.13956) and [pricing](https://www.getzep.com/pricing). Further sources from the same day are [Penfield](https://github.com/penfieldlabs/penfield-mcp/blob/544f5282e2074415b4cacd062a8fcac20882a872/README.md), [Official MCP Memory](https://github.com/modelcontextprotocol/servers/blob/aeb33c4a7f9761f1428760579209344cbb7cb997/src/memory/README.md), [MemPalace](https://github.com/MemPalace/mempalace/blob/8815db887bd3c6a078cc9bcdffacecf5f898b408/README.md), [Letta](https://docs.letta.com/concepts/memfs) and [AutoMem](https://github.com/verygoodplugins/automem/blob/9f2a7b33fe7e8cd6458c990d80fc771d6ab2147a/README.md).
 
 For example, after a project changes owners, you can supersede the old fact and use `memory_entity_open` with `asOf` to see who owned it on an earlier date.
 
