@@ -231,7 +231,7 @@ interface ToolAnnotations {
 
 const ANNOTATIONS: Record<string, ToolAnnotations> = {
   memory_session_start: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  memory_session_end: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  memory_session_end: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   memory_learn: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   memory_recall: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   memory_learn_archive: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -241,7 +241,7 @@ const ANNOTATIONS: Record<string, ToolAnnotations> = {
   memory_decide: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   // NOT idempotent: a repeat call with a different summary UPDATEs the entity
   // (entity.ts entityCreate), so the second call can change state. (R2 FINDING-A.)
-  memory_entity_create: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  memory_entity_create: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   memory_entity_observe: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   memory_entity_search: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   memory_entity_open: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -251,9 +251,9 @@ const ANNOTATIONS: Record<string, ToolAnnotations> = {
   memory_contradictions: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   memory_reflect: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   memory_insights: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  memory_profile: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  memory_profile: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   memory_guide: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  memory_goal: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  memory_goal: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   memory_export: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   memory_import: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   memory_health: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },

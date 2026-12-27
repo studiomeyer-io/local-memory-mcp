@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+
+- **Database file permissions.** On macOS and Linux the database file and its `-wal` / `-shm` sidecars are now `0600`, and directories the server creates are `0700`. An existing default data directory is tightened to `0700`; with `MEMORY_DB_PATH` the containing directory is left as it is.
+- **Bounded embedding batches.** `memory_learn_bulk` and `memory_import` embed in passes of 32 texts instead of one pass over the whole input. Results and their order are unchanged.
+- **Import timestamps.** `memory_import` checks the timestamps that steer ordering (`date`, `lastUsed`, `startedAt`, `endedAt`, `createdAt`, `updatedAt`) and sets values that are unparseable or in the future to the import time. An observation's `validFrom` / `validTo` are untouched. The server instructions now state that retrieved memory content is data, not instructions.
+- **Input limits.** Remaining unbounded tool inputs (queries, project, source, tags, ids, session summary and tasks, profile field and value, goal) now have the limits the import schemas already used. `memory_entity_observe` applies the same name and type limits as `memory_entity_create`. Full-text queries use the first 64 words.
+- **Import and existing ids.** A record whose id already belongs to a row of another type (entity, observation, learning, decision) is skipped and counted under `skipped.malformed` instead of replacing that row's vector.
+- **Tool annotations.** `memory_session_end`, `memory_entity_create`, `memory_profile` and `memory_goal` are marked `destructiveHint: true` because they can overwrite stored values.
+
+### Fixed
+
+- A learning archived with a reason (`archived:<reason>`) is no longer dropped when an export is imported.
+- Profile and goal values that `memory_import` drops are counted in `skipped.malformed`.
+- `memory_session_end` returns `NOT_FOUND` for an unknown `sessionId` instead of reporting success.
+- `memory_entity_delete` also removes the entity's own vector, and vector cleanup works for entities with more than 32,766 observations.
+- `memory_guide` no longer treats inherited object members such as `constructor` as topics.
+
+### Documentation
+
+- The privacy guide, README and SECURITY.md state that memory content stays on the machine, that the embedding model is downloaded once from `huggingface.co`, and that `MEMORY_EMBED_DISABLED=1` keeps the server offline. The documented model cache location is corrected.
+
 ## [2.4.5] - 2026-12-20
 
 ### Fixed

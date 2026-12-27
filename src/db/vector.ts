@@ -351,8 +351,13 @@ export function writeEmbeddingSync(
 export function deleteEmbeddings(contentIds: string[], db: Database): void {
   if (!vectorEnabled || contentIds.length === 0) return;
   try {
-    const placeholders = contentIds.map(() => '?').join(',');
-    db.prepare(`DELETE FROM embeddings WHERE content_id IN (${placeholders})`).run(...contentIds);
+    // Chunked: one IN list is capped by SQLite's bound-parameter limit (32766),
+    // which an entity with a very large number of observations would exceed.
+    for (let i = 0; i < contentIds.length; i += 500) {
+      const chunk = contentIds.slice(i, i + 500);
+      const placeholders = chunk.map(() => '?').join(',');
+      db.prepare(`DELETE FROM embeddings WHERE content_id IN (${placeholders})`).run(...chunk);
+    }
   } catch (err) {
     logger.warn(`[vector] cascade delete failed: ${err instanceof Error ? err.message : String(err)}`);
   }

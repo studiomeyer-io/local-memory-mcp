@@ -40,10 +40,10 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
 export const learnSchema = z.object({
   category: z.enum(LEARNING_CATEGORIES as [LearningCategory, ...LearningCategory[]]),
   content: z.string().min(1).max(10000),
-  project: z.string().optional(),
-  tags: z.array(z.string()).optional(),
+  project: z.string().max(200).optional(),
+  tags: z.array(z.string().max(200)).max(100).optional(),
   confidence: z.number().min(0).max(1).optional(),
-  source: z.string().optional(),
+  source: z.string().max(200).optional(),
   memoryType: z.enum(['episodic', 'semantic']).optional(),
 });
 
@@ -159,7 +159,7 @@ export async function learn(input: z.infer<typeof learnSchema>): Promise<ToolRes
 // release can extend without migration.
 
 export const learnArchiveSchema = z.object({
-  learningId: z.string().min(1),
+  learningId: z.string().min(1).max(200),
   reason: z.string().max(500).optional(),
 });
 
@@ -222,10 +222,10 @@ export function learnArchive(input: z.infer<typeof learnArchiveSchema>): ToolRes
 // succeeds will re-establish the embedding.
 
 export const learnUpdateSchema = z.object({
-  learningId: z.string().min(1),
+  learningId: z.string().min(1).max(200),
   content: z.string().min(1).max(10000).optional(),
   confidence: z.number().min(0).max(1).optional(),
-  tags: z.array(z.string()).optional(),
+  tags: z.array(z.string().max(200)).max(100).optional(),
 });
 
 export async function learnUpdate(input: z.infer<typeof learnUpdateSchema>): Promise<ToolResult> {
@@ -344,10 +344,10 @@ export const learnBulkSchema = z.object({
       z.object({
         category: z.enum(LEARNING_CATEGORIES as [LearningCategory, ...LearningCategory[]]),
         content: z.string().min(1).max(10000),
-        project: z.string().optional(),
-        tags: z.array(z.string()).optional(),
+        project: z.string().max(200).optional(),
+        tags: z.array(z.string().max(200)).max(100).optional(),
         confidence: z.number().min(0).max(1).optional(),
-        source: z.string().optional(),
+        source: z.string().max(200).optional(),
         memoryType: z.enum(['episodic', 'semantic']).optional(),
       })
     )
@@ -447,10 +447,10 @@ export async function learnBulk(input: z.infer<typeof learnBulkSchema>): Promise
 // filter is a cheap WHERE with no extra join. tags matches rows whose tags_json
 // array contains ANY of the given tags (json_each, exact membership).
 export const recallSchema = z.object({
-  query: z.string().optional(),
+  query: z.string().max(1000).optional(),
   limit: z.number().int().min(1).max(100).optional(),
-  project: z.string().min(1).optional(),
-  tags: z.array(z.string().min(1)).min(1).optional(),
+  project: z.string().min(1).max(200).optional(),
+  tags: z.array(z.string().min(1).max(200)).min(1).max(100).optional(),
 });
 
 // Shared learnings-scope predicate for recall. `alias` is the table alias used
