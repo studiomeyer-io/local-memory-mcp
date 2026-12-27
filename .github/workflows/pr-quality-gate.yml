@@ -1,0 +1,11 @@
+name: PR quality gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    uses: studiomeyer-io/.github/.github/workflows/pr-quality-gate.yml@main
