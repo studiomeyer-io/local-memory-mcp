@@ -186,23 +186,25 @@ Once the tools are available, the assistant uses them on its own — "remember t
 
 ## 6. Comparison
 
-### 6.1 vs. other local / OSS memory servers
+### 6.1 vs. other memory servers
 
 | | local-memory-mcp | Penfield | Official MCP Memory | Mem0 (OSS) | Zep | Letta |
 |---|---|---|---|---|---|---|
-| Local-first, no API key | **Yes** | Yes | Yes | Self-hosted with local models available | No (cloud) | Partial |
-| Hybrid BM25 + vector | **Yes (RRF)** | Yes | No | Vector + BM25 and entity scoring where supported | Vector only | Vector + graph |
+| Local-first, no API key | **Yes** | No (hosted, account required) | Yes | Self-hosted with local models available | No (Zep, cloud) / Self-hosted with local models possible (Graphiti OSS) | Partial |
+| Hybrid BM25 + vector | **Yes (RRF)** | Yes | No | Vector + BM25 and entity scoring where supported | Yes (RRF, optional graph traversal) | File search, hybrid as an optional mod |
 | Multilingual local embeddings | **Yes (e5-small)** | Unknown | No | Depends on the embedding model | EN-leaning | Mixed |
-| Knowledge graph | Yes | Yes | Triples | Removed from OSS in v3 | Yes | Yes |
+| Knowledge graph | Yes | Yes | Triples | Removed from OSS in v3 | Yes | No |
 | Bi-temporal asOf + supersession | **Yes** | Unknown | No | No equivalent documented in OSS | Yes | Partial |
 | Contradiction scan (LLM-free) | **Yes** | No | No | No equivalent documented in OSS | LLM-driven | No |
 | Decision tracking | **Yes** | No | No | No | No | No |
-| Portable export/import | **Yes (JSON)** | Unknown | No | API | API | `.af` file |
-| Storage | SQLite + sqlite-vec | SQLite | JSON file | Configurable vector store | Cloud | Various |
-| Install | `npx` / `.mcpb` | `npx` | `npx` | `pip` or `npm` | sign-up | `pip`/Docker |
-| License | MIT | MIT-ish | MIT | Apache 2.0 | — | — |
+| Portable export/import | **Yes (JSON)** | Unknown | No | API | API | Git repository |
+| Storage | SQLite + sqlite-vec | Cloud | JSON file | Configurable vector store | Cloud (Zep) / Neo4j, FalkorDB, Neptune or Relate (Graphiti) | Markdown files in Git |
+| Install | `npx` / `.mcpb` | sign-up | `npx` | `pip` or `npm` | sign-up (Zep) / `pip` (Graphiti) | `npm`, `uv` or `pipx` |
+| License | MIT | Hosted service | MIT, moving to Apache 2.0 | Apache 2.0 | Apache 2.0 (Graphiti) | Apache 2.0 |
 
 Mem0 sources checked on 20 December 2026 include [Mem0 OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/README.md), [Platform and OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/platform-vs-oss.mdx) and [Dream](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/features/dream.mdx). The table covers the open-source engine. The hosted platform adds graph memory and uses Dream to consolidate records and supersede outdated facts.
+
+Zep is the hosted service. [Graphiti](https://github.com/getzep/graphiti/blob/6a2a9daa06ea75c8e6f3aec362aba04273db78a9/README.md) is its open-source engine. You run Graphiti yourself with your own graph database and a hosted or local LLM. Zep sources checked on 27 December 2026 include [graph search](https://help.getzep.com/searching-the-graph), [Zep vs Graphiti](https://help.getzep.com/zep-vs-graphiti), [the paper](https://arxiv.org/abs/2501.13956) and [pricing](https://www.getzep.com/pricing). Further sources from the same day are [Penfield](https://github.com/penfieldlabs/penfield-mcp/blob/544f5282e2074415b4cacd062a8fcac20882a872/README.md), [Official MCP Memory](https://github.com/modelcontextprotocol/servers/blob/aeb33c4a7f9761f1428760579209344cbb7cb997/src/memory/README.md) and [Letta](https://docs.letta.com/concepts/memfs).
 
 The local server lets you record a decision, retain the previous version of a fact and query an entity as it stood at a given time. These operations run locally without an LLM.
 
