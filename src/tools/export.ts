@@ -294,14 +294,41 @@ const zFlag = z.union([z.literal(0), z.literal(1), z.boolean()]).nullish();
 const zIsoish = z.string().max(64).nullish();
 const zTags = z.array(z.string().max(200)).max(100).nullish();
 
+// Timestamps that drive ordering and recency (session_start, recall, search
+// ranking all sort on them as strings). An envelope is outside input, so a
+// value here must be a real date and must not lie in the future — otherwise an
+// imported row would sort ahead of every row the user writes afterwards, for
+// good. We clamp rather than reject, for the same reason ids are canonicalised:
+// dropping the row would lose data a restore exists to save.
+//   - canonical shape, not in the future → kept byte-for-byte (round-trip)
+//   - other parseable date, not in the future → rewritten to the stored shape
+//   - unparseable or in the future → the import time
+// NOT applied to an observation's validFrom / validTo: a validity window may
+// legitimately lie in the future.
+const STORED_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+function clampImportedTimestamp(raw: string | null | undefined): string | null | undefined {
+  if (!raw) return raw;
+  const m = STORED_DATE_RE.exec(raw);
+  // Stored timestamps are UTC without a zone marker; Date.parse would read a
+  // zone-less date-time as local time.
+  const ms = m
+    ? Date.parse(raw.length > 10 ? raw.replace(' ', 'T') + (m[1] ? '' : 'Z') : raw)
+    : Date.parse(raw);
+  if (Number.isNaN(ms) || ms > Date.now()) return nowIso();
+  if (m) return raw;
+  return new Date(ms).toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
+}
+const zPastDate = zIsoish.transform(clampImportedTimestamp);
+
 // Bounds mirror learnSchema / decideSchema / entityCreateSchema /
 // entityObserveSchema / entityRelateSchema. Kept as separate shapes because the
 // import record is the persisted row (it carries id, timestamps and lifecycle
 // columns the create-time schemas have no reason to know about).
 const importSessionSchema = z.object({
   id: zId,
-  startedAt: zIsoish,
-  endedAt: zIsoish,
+  startedAt: zPastDate,
+  endedAt: zPastDate,
   project: zOptStr(200),
   summary: zOptStr(10000),
   // sessionEndSchema declares `tasks: z.array(z.string())`, so unknown[] was
@@ -315,8 +342,8 @@ const importEntitySchema = z.object({
   id: zId,
   name: z.string().min(1).max(200),
   entityType: z.string().min(1).max(50),
-  createdAt: zIsoish,
-  updatedAt: zIsoish,
+  createdAt: zPastDate,
+  updatedAt: zPastDate,
   summary: zOptStr(2000),
   confidence: zConfidence,
 });
@@ -330,7 +357,7 @@ const importObservationSchema = z.object({
   validFrom: zIsoish,
   validTo: zIsoish,
   confidence: zConfidence,
-  createdAt: zIsoish,
+  createdAt: zPastDate,
 });
 
 const importRelationSchema = z.object({
@@ -339,18 +366,18 @@ const importRelationSchema = z.object({
   toEntityId: zId,
   relationType: z.string().min(1).max(50),
   weight: z.number().min(0).max(1).nullish(),
-  createdAt: zIsoish,
+  createdAt: zPastDate,
 });
 
 const importLearningSchema = z.object({
   id: zId,
-  date: zIsoish,
+  date: zPastDate,
   category: z.enum(LEARNING_CATEGORIES as [LearningCategory, ...LearningCategory[]]),
   content: z.string().min(1).max(10000),
   project: zOptStr(200),
   tags: zTags,
   usageCount: zCount,
-  lastUsed: zIsoish,
+  lastUsed: zPastDate,
   confidence: zConfidence,
   source: zOptStr(200),
   verified: zFlag,
@@ -358,13 +385,19 @@ const importLearningSchema = z.object({
   archived: zFlag,
   archivedAt: zIsoish,
   importance: z.number().min(0).max(1).nullish(),
-  lifecycleState: z.enum(['active', 'ephemeral', 'archived']).nullish(),
+  // memory_learn_archive stores 'archived:<reason>' (reason ≤ 500 chars), so a
+  // plain enum dropped every learning archived with a reason on re-import.
+  lifecycleState: z
+    .string()
+    .max(520)
+    .regex(/^(?:active|ephemeral|archived(?::[\s\S]*)?)$/)
+    .nullish(),
   memoryType: z.enum(['episodic', 'semantic']).nullish(),
 });
 
 const importDecisionSchema = z.object({
   id: zId,
-  date: zIsoish,
+  date: zPastDate,
   title: z.string().min(1).max(200),
   decision: z.string().min(1).max(10000),
   // reasoning is NOT NULL in the schema — a decision without it would insert ''
@@ -592,6 +625,25 @@ export async function memoryImport(input: z.infer<typeof memoryImportSchema>): P
   const entityExists = db.prepare('SELECT 1 FROM entities WHERE id = ? LIMIT 1');
   const sessionExists = db.prepare('SELECT 1 FROM sessions WHERE id = ? LIMIT 1');
 
+  // The claim space above only spans this envelope. `embeddings.content_id` is
+  // also shared with what is already in the database, so a record whose id
+  // already belongs to a row of a DIFFERENT embeddable type would be inserted
+  // (its own table has no such id) and then replace that row's vector. Skip it.
+  const EMBEDDABLE_TABLES = ['entities', 'entity_observations', 'learnings', 'decisions'] as const;
+  const idLookup = Object.fromEntries(
+    EMBEDDABLE_TABLES.map((t) => [t, db.prepare(`SELECT 1 FROM ${t} WHERE id = ? LIMIT 1`)])
+  );
+  const idUsedByOtherType = (id: string, own: (typeof EMBEDDABLE_TABLES)[number], kind: string): boolean => {
+    for (const t of EMBEDDABLE_TABLES) {
+      if (t !== own && idLookup[t].get(id)) {
+        logger.warn(`[import] skipped ${kind}: id ${id} already belongs to a row in ${t}`);
+        skipped.malformed++;
+        return true;
+      }
+    }
+    return false;
+  };
+
   const tx = db.transaction(() => {
     // Profile + goal — additive only (never clobber an existing local profile).
     // Bounded since #29-followup: these were the last two writes reaching the
@@ -600,21 +652,25 @@ export async function memoryImport(input: z.infer<typeof memoryImportSchema>): P
     if (env.profile && typeof env.profile === 'object' && !Array.isArray(env.profile)) {
       const ins = db.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)');
       for (const [k, v] of Object.entries(env.profile as Record<string, unknown>)) {
-        if (typeof v !== 'string' || v.length > MAX_META_VALUE) continue;
+        if (typeof v !== 'string' || v.length > MAX_META_VALUE) { skipped.malformed++; continue; }
         // Keys become `profile_<k>` meta rows. Bound the length and refuse
         // control characters, but nothing stricter: profileSchema takes any
         // string as `field`, so a user's own `profile({field: 'display name'})`
         // is legitimate and a charset whitelist would drop it on re-import —
         // the same silent-data-loss mistake the id rule was corrected for.
-        if (!k || k.length > MAX_META_KEY) continue;
+        if (!k || k.length > MAX_META_KEY) { skipped.malformed++; continue; }
         // eslint-disable-next-line no-control-regex
-        if (/[\u0000-\u001f\u007f]/.test(k)) continue;
+        if (/[\u0000-\u001f\u007f]/.test(k)) { skipped.malformed++; continue; }
         const info = ins.run(`profile_${k}`, v);
         if (info.changes > 0) counts.profileFields++;
       }
     }
-    if (isStr(env.goal) && env.goal.length <= MAX_META_VALUE) {
-      db.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)').run('current_goal', env.goal);
+    if (isStr(env.goal)) {
+      if (env.goal.length <= MAX_META_VALUE) {
+        db.prepare('INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)').run('current_goal', env.goal);
+      } else {
+        skipped.malformed++;
+      }
     }
 
     // 1) Sessions
@@ -642,6 +698,7 @@ export async function memoryImport(input: z.infer<typeof memoryImportSchema>): P
     );
     for (const e of validEntities) {
       if (!e) { skipped.malformed++; continue; }
+      if (idUsedByOtherType(e.id, 'entities', 'entity')) continue;
       const info = eIns.run(
         e.id,
         e.name,
@@ -663,6 +720,7 @@ export async function memoryImport(input: z.infer<typeof memoryImportSchema>): P
     );
     for (const o of validObservations) {
       if (!o) { skipped.malformed++; continue; }
+      if (idUsedByOtherType(o.id, 'entity_observations', 'observation')) continue;
       if (!entityExists.get(o.entityId)) { skipped.observationsMissingEntity++; continue; }
       const sessId = o.sessionId && sessionExists.get(o.sessionId) ? o.sessionId : null;
       const info = oIns.run(
@@ -714,6 +772,7 @@ export async function memoryImport(input: z.infer<typeof memoryImportSchema>): P
     );
     for (const l of validLearnings) {
       if (!l) { skipped.malformed++; continue; }
+      if (idUsedByOtherType(l.id, 'learnings', 'learning')) continue;
       const info = lIns.run(
         l.id,
         l.date || nowIso(),
@@ -750,6 +809,7 @@ export async function memoryImport(input: z.infer<typeof memoryImportSchema>): P
       // reasoning is NOT NULL in the schema — a decision without it is malformed
       // (would insert '' and degrade the FTS body). Skip rather than corrupt. C1.
       if (!d) { skipped.malformed++; continue; }
+      if (idUsedByOtherType(d.id, 'decisions', 'decision')) continue;
       const info = dIns.run(
         d.id,
         d.date || nowIso(),

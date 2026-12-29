@@ -34,7 +34,7 @@ import { getDb } from '../db/client.js';
 import type { ToolResult } from '../lib/types.js';
 
 export const reflectSchema = z.object({
-  project: z.string().min(1).optional(),
+  project: z.string().min(1).max(200).optional(),
   lookbackDays: z.number().int().min(1).max(365).optional(),
   staleThresholdDays: z.number().int().min(1).max(365).optional(),
   limit: z.number().int().min(1).max(50).optional(),

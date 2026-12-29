@@ -22,8 +22,8 @@ export const decideSchema = z.object({
   decision: z.string().min(1).max(10000),
   reasoning: z.string().min(1).max(10000),
   alternatives: z.string().max(10000).optional(),
-  project: z.string().optional(),
-  tags: z.array(z.string()).optional(),
+  project: z.string().max(200).optional(),
+  tags: z.array(z.string().max(200)).max(100).optional(),
   confidence: z.number().min(0).max(1).optional(),
 });
 

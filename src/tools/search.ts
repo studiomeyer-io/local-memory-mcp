@@ -76,7 +76,7 @@ function resolveRanking(input?: Partial<RankingOpts>): RankingOpts {
 }
 
 export const searchSchema = z.object({
-  query: z.string().min(1),
+  query: z.string().min(1).max(1000),
   limit: z.number().int().min(1).max(100).optional(),
   types: z.array(z.enum(['learning', 'decision', 'entity', 'observation'])).optional(),
   mode: z.enum(['fts', 'vector', 'hybrid']).optional(),
@@ -84,8 +84,8 @@ export const searchSchema = z.object({
   // equals it (entity/observation rows have no project and are excluded when a
   // project filter is active). `tags` matches rows whose tags_json array
   // contains ANY of the given tags (learnings/decisions only).
-  project: z.string().min(1).optional(),
-  tags: z.array(z.string().min(1)).min(1).optional(),
+  project: z.string().min(1).max(200).optional(),
+  tags: z.array(z.string().min(1).max(200)).min(1).max(100).optional(),
   // v2.3.0 ranking-boost overrides (all optional, conservative defaults).
   ranking: z
     .object({

@@ -16,7 +16,7 @@ import type { ToolResult } from '../lib/types.js';
 // ─── insights ────────────────────────────────────────
 
 export const insightsSchema = z.object({
-  project: z.string().optional(),
+  project: z.string().max(200).optional(),
 });
 
 export function insights(input: z.infer<typeof insightsSchema>): ToolResult {
@@ -117,8 +117,8 @@ export function health(): ToolResult {
 
 export const profileSchema = z.object({
   action: z.enum(['get', 'set']),
-  field: z.string().optional(),
-  value: z.string().optional(),
+  field: z.string().max(100).optional(),
+  value: z.string().max(10000).optional(),
 });
 
 export function profile(input: z.infer<typeof profileSchema>): ToolResult {
@@ -155,7 +155,7 @@ export function profile(input: z.infer<typeof profileSchema>): ToolResult {
 
 export const goalSchema = z.object({
   action: z.enum(['get', 'set', 'clear']),
-  goal: z.string().optional(),
+  goal: z.string().max(10000).optional(),
 });
 
 export function goal(input: z.infer<typeof goalSchema>): ToolResult {
@@ -235,13 +235,15 @@ Your memory file lives at:
 - Linux: ~/.local/share/local-memory-mcp/memory.sqlite
 - Windows: %APPDATA%\\local-memory-mcp\\memory.sqlite
 
-Nothing is sent over the network. Ever. No telemetry, no phone-home, no account.
+Your memory content never leaves your machine. No telemetry, no phone-home, no account.
+The one network request: on first use the embedding model is downloaded once from huggingface.co and cached locally.
+Set MEMORY_EMBED_DISABLED=1 to keep the server fully offline (keyword search only).
 You can back up, copy, delete, or move the file at any time.
 Override the path: set MEMORY_DB_PATH=/your/preferred/path.sqlite`,
 };
 
 export const guideSchema = z.object({
-  topic: z.string().optional(),
+  topic: z.string().max(100).optional(),
 });
 
 export function guide(input: z.infer<typeof guideSchema>): ToolResult {
@@ -254,7 +256,9 @@ export function guide(input: z.infer<typeof guideSchema>): ToolResult {
       },
     };
   }
-  const content = GUIDE_TOPICS[input.topic];
+  // Own-property lookup: a topic like "constructor" must not resolve to an
+  // inherited Object.prototype member.
+  const content = Object.hasOwn(GUIDE_TOPICS, input.topic) ? GUIDE_TOPICS[input.topic] : undefined;
   if (!content) {
     return {
       success: false,

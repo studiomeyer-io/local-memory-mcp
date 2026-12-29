@@ -14,7 +14,7 @@
  * unchanged.
  */
 import Database from 'better-sqlite3';
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir, platform } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -22,19 +22,42 @@ import { loadVecExtension, applyVectorSchema, _resetForTests as resetVectorState
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-export function getDefaultDbPath(): string {
-  if (process.env.MEMORY_DB_PATH) return resolve(process.env.MEMORY_DB_PATH);
-
+/** The app's own data directory (…/local-memory-mcp), ignoring MEMORY_DB_PATH. */
+function appDataDir(): string {
   const home = homedir();
   const os = platform();
-  const base =
-    os === 'darwin'
-      ? join(home, 'Library', 'Application Support', 'local-memory-mcp')
-      : os === 'win32'
-        ? join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'local-memory-mcp')
-        : join(process.env.XDG_DATA_HOME ?? join(home, '.local', 'share'), 'local-memory-mcp');
+  return os === 'darwin'
+    ? join(home, 'Library', 'Application Support', 'local-memory-mcp')
+    : os === 'win32'
+      ? join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'local-memory-mcp')
+      : join(process.env.XDG_DATA_HOME ?? join(home, '.local', 'share'), 'local-memory-mcp');
+}
 
-  return join(base, 'memory.sqlite');
+export function getDefaultDbPath(): string {
+  if (process.env.MEMORY_DB_PATH) return resolve(process.env.MEMORY_DB_PATH);
+  return join(appDataDir(), 'memory.sqlite');
+}
+
+/**
+ * Keep the memory file private to the current OS user (owner-only).
+ *
+ * Best effort and POSIX only: a failed chmod (foreign owner, exotic
+ * filesystem) must never stop the server from starting. The directory is only
+ * tightened when it is the app's own data directory — with MEMORY_DB_PATH the
+ * file may live in a project folder or /tmp, and that folder's permissions
+ * are not ours to change.
+ */
+function restrictPermissions(dbPath: string, dir: string): void {
+  if (platform() === 'win32') return;
+  const chmodQuiet = (target: string, mode: number): void => {
+    try {
+      if (existsSync(target)) chmodSync(target, mode);
+    } catch {
+      // best effort
+    }
+  };
+  if (dir === resolve(appDataDir())) chmodQuiet(dir, 0o700);
+  for (const file of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) chmodQuiet(file, 0o600);
 }
 
 let dbInstance: Database.Database | null = null;
@@ -45,7 +68,7 @@ export function getDb(): Database.Database {
   const dbPath = getDefaultDbPath();
   const dir = dirname(dbPath);
   if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
   }
 
   const db = new Database(dbPath);
@@ -99,6 +122,9 @@ export function getDb(): Database.Database {
     applyVectorSchema(db);
   }
 
+  // After the schema bootstrap so the -wal / -shm sidecars already exist.
+  restrictPermissions(dbPath, dir);
+
   dbInstance = db;
   return db;
 }
@@ -140,6 +166,9 @@ export function escapeFtsQuery(query: string): string {
     .trim()
     .split(/\s+/)
     .filter((t) => t.length > 0)
+    // Bound the MATCH expression: a query is a handful of words, and every
+    // extra OR term is another index probe.
+    .slice(0, 64)
     .map((t) => `"${t.replace(/"/g, '""')}"`);
   if (tokens.length === 0) return '""';
   return tokens.join(' OR ');

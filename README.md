@@ -305,6 +305,8 @@ Override: `MEMORY_DB_PATH=/your/preferred/path.sqlite`
 ## Privacy
 
 - Your data stays in the local database. Your MCP client controls what it sends to an AI provider.
+- One network request: on first use the embedding model is downloaded once from `huggingface.co` and cached locally. No memory content is sent. Set `MEMORY_EMBED_DISABLED=1` to keep the server fully offline (keyword search only).
+- On macOS and Linux the database file is created readable by your user account only (`0600`, data directory `0700`).
 - No telemetry, no phone-home, no analytics
 - No account required, no API keys needed
 - Open source -- read every line of code
@@ -380,7 +382,3 @@ StudioMeyer · A brain for your AI · [studiomeyer.io](https://studiomeyer.io)
 ## License
 
 [MIT](LICENSE)
-
----
-
-Built by [StudioMeyer](https://studiomeyer.io) -- AI-first web studio from Mallorca.
