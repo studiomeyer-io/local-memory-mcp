@@ -5,24 +5,44 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
-permissions:
-  contents: read
-  id-token: write
+permissions: {}
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # registry login
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
 
-      - name: Install MCP Publisher
+      # The registry looks the package up on npm, so the version from
+      # publish.yml has to be public first.
+      - name: Wait for the npm version
         run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          spec="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          for attempt in {1..60}; do
+            if npm view "$spec" version --prefer-online >/dev/null 2>&1; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::$spec is not on npm"
+          exit 1
+
+      - name: Install MCP Publisher
+        env:
+          PUBLISHER_VERSION: v1.8.57
+          PUBLISHER_SHA256: c007e0a40e2d147930cdfaa59183643c8107918a84bf11654fc965901a46530a
+        run: |
+          curl -fsSLo mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  mcp-publisher.tar.gz" | sha256sum --check
+          tar xzf mcp-publisher.tar.gz mcp-publisher
 
       - name: Login via GitHub OIDC
         run: ./mcp-publisher login github-oidc

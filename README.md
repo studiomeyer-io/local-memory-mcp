@@ -382,7 +382,3 @@ StudioMeyer · A brain for your AI · [studiomeyer.io](https://studiomeyer.io)
 ## License
 
 [MIT](LICENSE)
-
----
-
-Built by [StudioMeyer](https://studiomeyer.io) -- AI-first web studio from Mallorca.

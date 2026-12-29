@@ -1,0 +1,42 @@
+name: Publish to npm
+
+# Runs when a version tag is pushed. npm trusts exactly this workflow file and
+# environment (trusted publishing), so no npm token is stored in this repository.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Limited to version tags in the repository settings.
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write   # trusted publishing and provenance
+    env:
+      # Same deterministic test embeddings as test.yml, no model download.
+      MEMORY_EMBED_MOCK: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Check that the tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+
+      # prepublishOnly builds dist/ from this checkout.
+      - name: Publish to npm with provenance
+        run: npm publish --provenance --access public

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.4.6] - 2026-12-29
 
 ### Security
 
@@ -22,6 +22,14 @@
 ### Documentation
 
 - The privacy guide, README and SECURITY.md state that memory content stays on the machine, that the embedding model is downloaded once from `huggingface.co`, and that `MEMORY_EMBED_DISABLED=1` keeps the server offline. The documented model cache location is corrected.
+- The comparison with the hosted StudioMeyer Memory names its current plans and links to the pricing page. Competitor entries were checked again, and retired StudioMeyer products are no longer listed.
+
+### Maintenance
+
+- Dependency updates, including `hono` 4.13.28.
+- npm releases are built and published by GitHub Actions without a stored token. The MCP Registry step uses a fixed `mcp-publisher` version with a checksum.
+
+The 25 tools, the SQLite database and the JSON export format are unchanged. Existing installations need no data migration.
 
 ## [2.4.5] - 2026-12-20
 
