@@ -21,9 +21,13 @@ We will acknowledge your report within 48 hours and provide a fix timeline withi
 
 Privilege boundary: the server runs as the same user who started the MCP client. There is no privilege escalation surface.
 
+File permissions (macOS, Linux): the database file and its `-wal` / `-shm` sidecars are set to `0600` on every start, and directories the server creates get `0700`. An existing default data directory (`…/local-memory-mcp`) is tightened to `0700`. With `MEMORY_DB_PATH` the permissions of the containing directory are never changed — only the files are restricted. On Windows the user-profile ACLs apply.
+
+Memory content is untrusted input for the model that reads it. Stored and imported entries are returned as data; the server instructions tell the client model not to follow directives found inside them. `memory_import` validates every record, and timestamps that steer ordering are clamped to the import time when they lie in the future.
+
 ### v2.0.0 — one explicit network event (model download, opt-out)
 
-Hybrid retrieval depends on a local embedding model. The first time `embed()` runs, `@huggingface/transformers` will fetch the model files (default `Xenova/multilingual-e5-small`, ~30 MB q8 quantized) over HTTPS from `huggingface.co` and cache them under the Transformers.js cache directory (typically `~/.cache/huggingface/`). Subsequent calls are fully offline. The download is:
+Hybrid retrieval depends on a local embedding model. The first time `embed()` runs, `@huggingface/transformers` will fetch the model files (default `Xenova/multilingual-e5-small`, ~30 MB q8 quantized) over HTTPS from `huggingface.co` and cache them under the Transformers.js cache directory (in Node: `node_modules/@huggingface/transformers/.cache`, unless `MEMORY_EMBED_CACHE_DIR` is set). Subsequent calls are fully offline. The model revision is not pinned; the files are taken from the repository's default branch. The download is:
 
 - **Initiated by user activity** — only when the user (via their MCP client) calls a tool that triggers `embed()`. The server never preemptively reaches out.
 - **Opt-out** — set `MEMORY_EMBED_DISABLED=1` to force FTS5-only mode. No download happens, search still works (keyword only).

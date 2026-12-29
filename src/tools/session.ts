@@ -12,7 +12,7 @@ import type { ToolResult } from '../lib/types.js';
 // ─── session_start ───────────────────────────────────
 
 export const sessionStartSchema = z.object({
-  project: z.string().optional(),
+  project: z.string().max(200).optional(),
 });
 
 export function sessionStart(input: z.infer<typeof sessionStartSchema>): ToolResult {
@@ -70,9 +70,9 @@ export function sessionStart(input: z.infer<typeof sessionStartSchema>): ToolRes
 // ─── session_end ─────────────────────────────────────
 
 export const sessionEndSchema = z.object({
-  sessionId: z.string().optional(),
-  summary: z.string().optional(),
-  tasks: z.array(z.string()).optional(),
+  sessionId: z.string().max(200).optional(),
+  summary: z.string().max(10000).optional(),
+  tasks: z.array(z.string().max(2000)).max(1000).optional(),
 });
 
 export function sessionEnd(input: z.infer<typeof sessionEndSchema>): ToolResult {
@@ -90,12 +90,15 @@ export function sessionEnd(input: z.infer<typeof sessionEndSchema>): ToolResult 
     targetId = latest.id;
   }
 
-  db.prepare('UPDATE sessions SET ended_at = ?, summary = ?, tasks_json = ? WHERE id = ?').run(
+  const info = db.prepare('UPDATE sessions SET ended_at = ?, summary = ?, tasks_json = ? WHERE id = ?').run(
     nowIso(),
     input.summary ?? null,
     input.tasks ? JSON.stringify(input.tasks) : null,
     targetId
   );
+  if (info.changes === 0) {
+    return { success: false, error: 'Session not found.', code: 'NOT_FOUND' };
+  }
 
   return {
     success: true,

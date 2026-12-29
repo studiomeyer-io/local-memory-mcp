@@ -125,11 +125,12 @@ export function entityCreateInternalForTest(
 // ─── entity_observe ──────────────────────────────────
 
 export const entityObserveSchema = z.object({
-  entityId: z.string().optional(),
-  entityName: z.string().optional(),
-  entityType: z.string().optional(),
+  entityId: z.string().max(200).optional(),
+  // Same bounds as entityCreateSchema: observe auto-creates the entity.
+  entityName: z.string().max(200).optional(),
+  entityType: z.string().max(50).optional(),
   content: z.string().min(1).max(5000),
-  source: z.string().optional(),
+  source: z.string().max(200).optional(),
   confidence: z.number().min(0).max(1).optional(),
 });
 
@@ -183,8 +184,8 @@ export async function entityObserve(input: z.infer<typeof entityObserveSchema>):
 // ─── entity_search ───────────────────────────────────
 
 export const entitySearchSchema = z.object({
-  query: z.string().min(1),
-  entityType: z.string().optional(),
+  query: z.string().min(1).max(1000),
+  entityType: z.string().max(50).optional(),
   limit: z.number().int().min(1).max(100).optional(),
 });
 
@@ -289,9 +290,9 @@ export function entitySearch(input: z.infer<typeof entitySearchSchema>): ToolRes
 // comparison becomes UNKNOWN — no rows surface. That's a benign degradation:
 // the LLM sees "no observations at this date" instead of an obscure SQL error.
 export const entityOpenSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().optional(),
-  entityType: z.string().optional(),
+  id: z.string().max(200).optional(),
+  name: z.string().max(200).optional(),
+  entityType: z.string().max(50).optional(),
   asOf: z
     .string()
     .refine((v) => !Number.isNaN(Date.parse(v)), {
@@ -380,8 +381,8 @@ export function entityOpen(input: z.infer<typeof entityOpenSchema>): ToolResult 
 // ─── entity_relate ───────────────────────────────────
 
 export const entityRelateSchema = z.object({
-  fromEntityId: z.string(),
-  toEntityId: z.string(),
+  fromEntityId: z.string().max(200),
+  toEntityId: z.string().max(200),
   relationType: z.string().min(1).max(50),
   weight: z.number().min(0).max(1).optional(),
 });
@@ -408,7 +409,7 @@ export function entityRelate(input: z.infer<typeof entityRelateSchema>): ToolRes
 // ─── entity_delete ───────────────────────────────────
 
 export const entityDeleteSchema = z.object({
-  id: z.string(),
+  id: z.string().max(200),
 });
 
 export function entityDelete(input: z.infer<typeof entityDeleteSchema>): ToolResult {
@@ -432,7 +433,8 @@ export function entityDelete(input: z.infer<typeof entityDeleteSchema>): ToolRes
   ).map((row) => row.id);
 
   const tx = db.transaction(() => {
-    deleteEmbeddings(observationIds, db);
+    // The entity carries its own vector too (v2.3.0), not just its observations.
+    deleteEmbeddings([input.id, ...observationIds], db);
     db.prepare('DELETE FROM entities WHERE id = ?').run(input.id);
   });
   tx();
@@ -463,8 +465,8 @@ export function entityDelete(input: z.infer<typeof entityDeleteSchema>): ToolRes
 //     but stays reachable for point-in-time queries. The contradictions
 //     scanner already skipped `valid_to`-set rows since v2.1.0.
 export const observationSupersedeSchema = z.object({
-  observationId: z.string().min(1),
-  supersededById: z.string().min(1).optional(),
+  observationId: z.string().min(1).max(200),
+  supersededById: z.string().min(1).max(200).optional(),
   validTo: z
     .string()
     .refine((v) => !Number.isNaN(Date.parse(v)), {

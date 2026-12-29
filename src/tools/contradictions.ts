@@ -69,9 +69,9 @@ const NEGATION_MARKER =
   /\b(no\s+longer|not|never|n[''`]t|none|kein|keine|keiner|keinen|keinem|nicht|niemals|nie|ohne|sin|sem|n[oa]o|nunca|nenhum|nenhuma|jamais|pas|ne|aucun|aucune|sans|mai|nessuno|nessuna|senza|niente)\b/iu;
 
 export const contradictionsSchema = z.object({
-  entityId: z.string().min(1).optional(),
-  entityName: z.string().min(1).optional(),
-  entityType: z.string().min(1).optional(),
+  entityId: z.string().min(1).max(200).optional(),
+  entityName: z.string().min(1).max(200).optional(),
+  entityType: z.string().min(1).max(50).optional(),
   minCosine: z.number().min(0).max(1).optional(),
   minConfidenceDrift: z.number().min(0).max(1).optional(),
   limit: z.number().int().min(1).max(200).optional(),
