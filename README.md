@@ -1,5 +1,7 @@
 <!-- studiomeyer-mcp-stack-banner:start -->
-> **Part of the [StudioMeyer MCP Stack](https://studiomeyer.io)** — Built in Mallorca 🌴 · ⭐ if you use it
+> **[More than memory. A brain for your AI.](https://studiomeyer.io)** · [studiomeyer.io](https://studiomeyer.io)
+>
+> Connects the dots. Learns from mistakes. Catches contradictions.
 <!-- studiomeyer-mcp-stack-banner:end -->
 
 # local-memory-mcp
@@ -332,7 +334,7 @@ Override: `MEMORY_DB_PATH=/your/preferred/path.sqlite`
 | Multi-platform bundle | **Yes (4 builds)** | No | No | n/a | n/a | n/a | n/a | n/a |
 | Price | Free forever | Paid, free trial | Free | Free | OSS is free (Apache 2.0). Platform offers Free and Custom plans | Graphiti is free (Apache 2.0). Zep has a free tier, paid plans from $125/mo | Free | Free |
 
-Mem0 sources checked on 20 December 2026 include [Mem0 OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/README.md), [Platform and OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/platform-vs-oss.mdx), [Dream](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/features/dream.mdx) and [pricing](https://mem0.ai/pricing). OSS runs on infrastructure you choose. Platform is the hosted service. Its event-date ranking and background consolidation serve different purposes from a point-in-time `asOf` query.
+Mem0 sources checked on 20 December 2026 include [Mem0 OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/README.md), [Platform and OSS](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/platform-vs-oss.mdx), [Dream](https://github.com/mem0ai/mem0/blob/01e71093f862b7a76d83384433f7be3a955da06e/docs/platform/features/dream.mdx) and [pricing](https://mem0.ai/pricing). OSS runs on servers you choose. Platform is the hosted service. Its event-date ranking and background consolidation serve different purposes from a point-in-time `asOf` query.
 
 Zep is the hosted service. [Graphiti](https://github.com/getzep/graphiti/blob/6a2a9daa06ea75c8e6f3aec362aba04273db78a9/README.md) is its open-source engine. You run Graphiti yourself with your own graph database and a hosted or local LLM. Zep sources checked on 27 December 2026 include [graph search](https://help.getzep.com/searching-the-graph), [Zep vs Graphiti](https://help.getzep.com/zep-vs-graphiti), [the paper](https://arxiv.org/abs/2501.13956) and [pricing](https://www.getzep.com/pricing). Further sources from the same day are [Penfield](https://github.com/penfieldlabs/penfield-mcp/blob/544f5282e2074415b4cacd062a8fcac20882a872/README.md), [Official MCP Memory](https://github.com/modelcontextprotocol/servers/blob/aeb33c4a7f9761f1428760579209344cbb7cb997/src/memory/README.md), [MemPalace](https://github.com/MemPalace/mempalace/blob/8815db887bd3c6a078cc9bcdffacecf5f898b408/README.md), [Letta](https://docs.letta.com/concepts/memfs) and [AutoMem](https://github.com/verygoodplugins/automem/blob/9f2a7b33fe7e8cd6458c990d80fc771d6ab2147a/README.md).
 
@@ -346,11 +348,11 @@ For example, after a project changes owners, you can supersede the old fact and 
 |---|---|---|
 | Where | Your machine (SQLite + sqlite-vec) | PostgreSQL on Hetzner in Nuremberg, Germany |
 | Tools | 25 | [Depends on profile and permissions](https://github.com/studiomeyer-io/studiomeyer-memory#connect-over-mcp) |
-| Search | FTS5 + sqlite-vec with reciprocal rank fusion | PostgreSQL full-text search + pgvector, automatic reranking on Pro and Team |
+| Search | FTS5 + sqlite-vec with reciprocal rank fusion | PostgreSQL full-text search + pgvector; see [plans](https://studiomeyer.io/en/services/memory#pricing) for automatic reranking |
 | Embeddings | Local (multilingual-e5-small, 384 dimensions) | Server-side |
 | Multi-device | No | Yes |
 | Multi-agent | No | Yes |
-| Price | Free forever | [New monthly subscriptions](https://studiomeyer.io/en/services/memory#pricing) · Free €0, Pro €19, Team €59, Custom on request |
+| Price | Free forever | [New monthly subscriptions](https://studiomeyer.io/en/services/memory#pricing) · Free, Pro, Max; Team and Custom on request. [Details](https://studiomeyer.io/en/services/memory#pricing) |
 | Install | `npx` or `.mcpb` (Linux / macOS / Windows) | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
 | Repo | [local-memory-mcp](https://github.com/studiomeyer-io/local-memory-mcp) | [studiomeyer-memory](https://github.com/studiomeyer-io/studiomeyer-memory) (docs) |
 
@@ -361,7 +363,7 @@ For example, after a project changes owners, you can supersede the old fact and 
 | Server | What it does | Link |
 |--------|-------------|------|
 | **StudioMeyer Memory** | Shared knowledge graph and semantic search across compatible AI clients | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
-| **StudioMeyer CRM** | AI-native CRM -- 33 tools, pipeline, leads, revenue | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
+| **StudioMeyer CRM** | AI-native CRM -- 37 tools, pipeline, leads, revenue | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
 
 ## Security
 
@@ -373,7 +375,7 @@ Issues and PRs welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## About StudioMeyer
 
-[StudioMeyer](https://studiomeyer.io) is an AI and design studio based in Palma de Mallorca, working with clients worldwide. We build custom websites and AI infrastructure for small and medium businesses. Production stack on Claude Agent SDK, MCP and n8n, with Sentry, Langfuse and LangGraph for observability and an in-house guard layer.
+StudioMeyer · A brain for your AI · [studiomeyer.io](https://studiomeyer.io)
 
 ## License
 
